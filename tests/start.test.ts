@@ -52,3 +52,24 @@ test('after /clear the saved theme and settings come back', async ($, on) => {
   expect((await mods('theme')).text).toContain('đang dùng: dracula')
   expect((await mods('help')).text).toMatch(/compact\s+\[bật\]/)
 })
+
+// Where cc-plugin-sec-default skips classic.* hooks, session.end with reason 'clear' reloads instead.
+test('after /clear the settings come back without the classic hook', async ($, on) => {
+  const clock = mock.clock(on)
+  mock.store(on, { theme: 'dracula', settings: { compact: true } })
+  mock.env(on, { HOME: '/home/someone' })
+  on('session.end', (_$, e) => ({ sessionId: e.sessionId }))
+  on('session.id', () => ({ value: 'abc' }))
+  on('session.root', () => ({ value: '/tmp/proj' }))
+  on('process.run', () => ({
+    value: { exitCode: 1, stdout: '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false },
+  }))
+  const mods = (args: string) =>
+    $.command.run({ command: 'mods', args, origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 80 } })
+
+  expect((await mods('theme')).text).toContain('đang dùng: auto')
+  await $.session.end({ reason: 'clear', sessionId: 'abc', resume: {} } as never)
+  await clock.advance(300)
+  expect((await mods('theme')).text).toContain('đang dùng: dracula')
+  expect((await mods('help')).text).toMatch(/compact\s+\[bật\]/)
+})

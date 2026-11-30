@@ -3933,6 +3933,24 @@ const loadState = async ($: EngineInterface) => {
   await Promise.all([loadProject($), loadHome($)])
 }
 
+// /clear, /resume and /branch put every $.state value back to its default (startedAt
+// back to 0) and fire no session.start. classic.SessionStart is skipped where
+// cc-plugin-sec-default runs first, so session.end and the poll also call this.
+let reloading = false
+async function reloadAfterReset($: EngineInterface) {
+  if (reloading || (await read($, startedAt)) !== 0) return
+  reloading = true
+  try {
+    await Promise.all([loadState($), refreshGit($), refreshUsage($)])
+    const [now, use] = await Promise.all([$.clock.now(), read($, usage)])
+    await Promise.all([update($, startedAt, () => now), update($, lastUsd, () => use?.usd ?? null)])
+  } catch {
+    // Defaults stay until the next try.
+  } finally {
+    reloading = false
+  }
+}
+
 async function helpText($: EngineInterface) {
   const s = await read($, settings)
   const toggles = (Object.keys(SETTING_INFO) as (keyof Settings)[]).map(
@@ -4064,24 +4082,15 @@ export const register: Register = on => {
     }
     await Promise.all([loadState($), refreshGit($), loadClock(), loadTools()])
     await pollPanes($)
-    $.clock.every(POLL_MS, () => void pollPanes($))
+    $.clock.every(POLL_MS, () => void reloadAfterReset($).then(() => pollPanes($)))
     void autoUpdate($).catch(() => undefined)
 
     return ran
   })
 
-  // /clear, /resume and /branch put every $.state value back to its default and
-  // do not fire session.start: load what the store holds again. No greeting,
-  // no second poll timer; the new conversation's clock starts now.
+  // No greeting, no second poll timer; the new conversation's clock starts now.
   on('classic.SessionStart', { source: ['clear', 'resume', 'fork'] }, async ($, e, next) => {
-    try {
-      await Promise.all([loadState($), refreshGit($), refreshUsage($)])
-      const now = await $.clock.now()
-      const use = await read($, usage)
-      await Promise.all([update($, startedAt, () => now), update($, lastUsd, () => use?.usd ?? null)])
-    } catch {
-      // Defaults stay until the next start.
-    }
+    await reloadAfterReset($)
     return next(e)
   })
 
@@ -4456,6 +4465,8 @@ export const register: Register = on => {
     } catch {
       // Left for the next cleanup.
     }
+    // $.state is reset once this event is through: reload just after it.
+    if (e.reason === 'clear' || e.reason === 'resume') $.clock.after(200, () => void reloadAfterReset($))
     return next(e)
   })
 
