@@ -1,3 +1,4 @@
+import { setToggles } from './fixtures'
 import { expect, mock, test } from 'claude-code/testing'
 import { activityOf, agentIcon, agentSummary, ascii, crewFrame, heroMove, heroName, liveOf, spark8, tokenRate, toolLabel, toolIcon, meter, toolMix, durSpark, settleCalls, callsByAgent, monCardWidth, stripFrame } from '../hooks/register'
 
@@ -77,6 +78,7 @@ test('two agents at once open the monitor once per burst, only with crew on', as
   const closed: string[] = []
   on('ui.close', (_$, e) => (closed.push(e.id), { value: undefined }) as never)
   const spawn = () => $.agent.spawn({ prompt: 'p', description: 'd', subagentType: 'Explore', model: 'haiku' } as never)
+  await setToggles($)
   await spawn()
   await clock.advance(10)
   expect(opened).toEqual([])

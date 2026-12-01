@@ -1,3 +1,4 @@
+import { setToggles } from './fixtures'
 import { expect, mock, test } from 'claude-code/testing'
 import { kTokens, weatherOf } from '../hooks/register'
 
@@ -23,6 +24,7 @@ for (const surface of ['terminal', 'desktop'] as const) {
     })
     mock.store(on)
 
+    await setToggles($)
     const survey = await $.ui.mount({ ...BAND, surface, props: { ...BAND.props, hasSurvey: true } })
     expect(await survey.find({ type: 'Text', text: 'engine' })).toBeDefined()
     await survey.unmount()

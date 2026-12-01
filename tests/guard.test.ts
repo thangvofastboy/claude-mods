@@ -1,3 +1,4 @@
+import { setToggles } from './fixtures'
 import { expect, mock, test } from 'claude-code/testing'
 
 const said = (r: { deny?: string; text?: string; reason?: string }) => r.deny ?? r.reason ?? r.text ?? ''
@@ -15,6 +16,7 @@ test('guard asks the person about dangerous spellings and lets safe siblings thr
   on('ui.toast', () => ({ value: undefined }))
   mock.store(on)
   // This test is about the hard guard; held commands (blast) have their own test.
+  await setToggles($)
   await $.command.run({ command: 'mods', args: 'blast', origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 80 } })
 
   for (const command of [
@@ -62,8 +64,10 @@ test('guard asks the person about dangerous spellings and lets safe siblings thr
 })
 
 test('Monitor runs a shell command, so the guard covers it too', async ($, on) => {
+  mock.store(on)
   on('tool.check', () => ({ decision: 'allow', reason: 'reached-bottom' }))
   on('ui.toast', () => ({ value: undefined }))
+  await setToggles($)
   const verdict = await $.tool.check({ tool: 'Monitor', input: { command: `${R} -rf ~/*`, description: 'x' } } as never)
   expect(verdict.decision).toBe('ask')
   expect(said(verdict)).toContain('terminal-polish')

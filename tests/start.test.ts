@@ -1,3 +1,4 @@
+import { setToggles } from './fixtures'
 import { expect, mock, test } from 'claude-code/testing'
 
 // session.start loads everything side by side; the band then shows the project and the greeting.
@@ -16,6 +17,7 @@ test('session start loads the project, home and greeting without spawning printe
     return { value: { exitCode: 1, stdout: '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
   })
 
+  await setToggles($)
   expect(await $.session.start({ cwd: '/tmp/proj', surface: 'terminal', isInteractive: true })).toEqual({
     cwd: '/tmp/proj',
   })

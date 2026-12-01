@@ -1,3 +1,4 @@
+import { setToggles } from './fixtures'
 import { expect, mock, test } from 'claude-code/testing'
 import { absPathOf, bashLine, bumpFail, changelogOf, ciPrompt, codeBlocks, commandsOf, costFor, costLabel, explainPrompt, failedRunOf, tailOf, editDiff, linksOf, linkName, lineOf, choicesOf, discordOf, prOf, prLabel, usdOf, vagueHint } from '../hooks/register'
 
@@ -150,6 +151,7 @@ test('recent tools show short, marked labels and open in full on press', async (
   on('tool.call', () => ({ deny: 'test bottom' }))
   on('ui.toast', () => ({ value: undefined }))
   // This test is about the row's label; held commands (blast) have their own test.
+  await setToggles($)
   await $.command.run({ command: 'mods', args: 'blast', origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 80 } })
   const command = 'pnpm --filter @shop/api run test:integration --reporter=verbose\nrm -rf build'
   await $.tool.call({ tool: 'Bash', command })
@@ -234,6 +236,7 @@ test('compact draws the band on one status row', async ($, on) => {
     return text(statusRow(tree)).includes('💰')
   }
 
+  await setToggles($)
   await run('budget 5')
   expect(await gaugeOnStatusRow()).toBe(false)
   expect((await run('compact')).text).toContain('BẬT')
@@ -245,6 +248,7 @@ test('frame off draws a rounded bracket down the left', async ($, on) => {
   mock.store(on)
   const mods = (args: string) =>
     $.command.run({ command: 'mods', args, origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 80 } })
+  await setToggles($)
   expect((await mods('frame')).text).toContain('TẮT')
   const edges = async (text: string) => {
     const ui = await $.ui.mount({
@@ -265,6 +269,7 @@ test('frame off draws a rounded bracket down the left', async ($, on) => {
 // The frame setting boxes the whole prompt in a rounded border and drops the bracket glyphs inside it.
 test('a prompt in a frame has no bracket glyphs and keeps its text', async ($, on) => {
   mock.store(on)
+  await setToggles($)
   const ui = await $.ui.mount({
     plugin: 'terminal-polish',
     surface: 'terminal',
@@ -333,6 +338,7 @@ test('a link button names what it opens', () => {
 
 test('a scene theme draws its animated strip on desktop only', async ($, on) => {
   mock.store(on)
+  await setToggles($)
   await $.command.run({
     command: 'mods',
     args: 'theme thaicuc',
@@ -413,6 +419,7 @@ test('the band has a clear icon that empties the prompt box', async ($, on) => {
     fills.push(e.text)
     return { isFilled: true } as never
   })
+  await setToggles($)
   const ui = await $.ui.mount({
     plugin: 'terminal-polish',
     surface: 'desktop',
@@ -435,6 +442,7 @@ test('the band account button opens the accounts pane with the profiles loaded',
   on('command.run', { command: 'profile' }, () => ({
     text: JSON.stringify({ active: 'work', profiles: [{ name: 'work', active: true, email: null, tags: [], disabled: false }] }),
   }))
+  await setToggles($)
   const ui = await $.ui.mount({
     plugin: 'terminal-polish',
     surface: 'desktop',
@@ -565,6 +573,7 @@ test('a turn that edits a file publishes a replay with its diff', async ($, on) 
   on('turn.complete', () => ({ text: '' }) as never)
   on('tool.call', () => ({ result: { ok: true } }) as never)
   on('ui.toast', () => ({ value: undefined }))
+  await setToggles($)
   await $.turn.start({ turnId: 't1', text: 'đổi tên' } as never)
   await $.tool.call({ tool: 'Edit', file_path: '/tmp/x.ts', old_string: 'const a = 1', new_string: 'const b = 1' } as never)
   await $.turn.complete({ turnId: 't1', answer: 'xong', durationMs: 10, isAborted: false, reason: 'answer', text: 'đổi tên' } as never)

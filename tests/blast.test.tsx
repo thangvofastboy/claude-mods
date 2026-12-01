@@ -134,7 +134,7 @@ for (const [answer, denied] of [
 ] as const) {
   test(`the shared Bash/Monitor hold denies unless Run (${answer})`, async () => {
     const $ = {
-      state: { get: async () => ({ value: undefined, version: 0 }), set: async () => ({ isSet: true, version: 1 }) },
+      state: { get: async (ref: { key: string }) => ({ value: ref.key === 'settings' ? { blast: true } : undefined, version: 0 }), set: async () => ({ isSet: true, version: 1 }) },
       clock: { now: async () => 0, after: (ms: number) => (ms === 600_000 && answerBlast($, 'mon-1', answer), { cancel() {} }) },
       ui: { toast: () => undefined },
       session: { cwd: async () => '/work/app' },
